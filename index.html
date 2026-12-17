@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnatoLab 3D — Interactive 360° Human Anatomy Atlas, Live ECG &amp; Practical Exam</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="med-header">
+    <div class="med-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="34" height="34">
+          <rect x="3" y="3" width="30" height="30" rx="9" fill="#0d9488"/>
+          <path d="M18 9c-3.5-3.2-9-.8-9 4 0 5.5 9 11.5 9 11.5s9-6 9-11.5c0-4.8-5.5-7.2-9-4z" fill="#fb7185"/>
+          <path d="M9 19h5l2-5 3 9 2-4h6" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>AnatoLab 3D <span class="sub-badge">360° Interactive Human Anatomy</span></h1>
+        <p class="brand-sub">Real-Color 3D Body Atlas, Live Hospital ECG Paper &amp; Practical Medical Exam (EN / BM)</p>
+      </div>
+    </div>
+
+    <nav class="tab-nav" role="tablist" aria-label="Anatomy studio tabs">
+      <button class="tab-btn active" data-tab="atlas" role="tab" aria-selected="true">🧬 3D Body Atlas (360°)</button>
+      <button class="tab-btn" data-tab="physio" role="tab" aria-selected="false">💓 Live ECG &amp; Lungs Lab</button>
+      <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">🎯 Practical &amp; MCQ Exam</button>
+    </nav>
+
+    <div class="header-tools">
+      <button id="btn-lang-toggle" class="lang-btn">🌐 EN / BM</button>
+      <div class="mastery-pill">
+        <span>Mastery:</span>
+        <strong id="mastery-counter">0 / 14</strong>
+      </div>
+    </div>
+  </header>
+
+  <main class="atlas-main">
+    <!-- ==================== TAB 1: 360° 3D REAL-COLOR HUMAN BODY ATLAS ==================== -->
+    <section id="tab-atlas" class="tab-panel active">
+      <div class="atlas-grid">
+        <!-- LEFT RAIL: SYSTEM LAYERS & ORGAN DIRECTORY -->
+        <aside class="card side-rail">
+          <h3>Anatomical 3D Layers</h3>
+          <p class="muted small">Toggle systems, peel skin or rib cage, and spin 360° to inspect front &amp; back organs.</p>
+
+          <div class="layer-toggles" id="system-toggles">
+            <label class="layer-chk"><input type="checkbox" data-sys="skeletal" checked /><span class="swatch bone"></span>🦴 Skeletal (Rangka)</label>
+            <label class="layer-chk"><input type="checkbox" data-sys="nervous" checked /><span class="swatch nerve"></span>🧠 Nervous (Otak &amp; Saraf)</label>
+            <label class="layer-chk"><input type="checkbox" data-sys="respiratory" checked /><span class="swatch lung"></span>🫁 Respiratory (Paru-Paru)</label>
+            <label class="layer-chk"><input type="checkbox" data-sys="cardiovascular" checked /><span class="swatch heart"></span>❤️ Cardiovascular (Jantung)</label>
+            <label class="layer-chk"><input type="checkbox" data-sys="digestive" checked /><span class="swatch digest"></span>🧬 Digestive &amp; Renal</label>
+          </div>
+
+          <div class="xray-box">
+            <div class="sl-row"><span>🦴 Rib Cage Opacity</span><strong id="xray-val">40%</strong></div>
+            <input id="xray-slider" type="range" min="0" max="100" step="5" value="40" />
+            <div class="sl-row" style="margin-top:8px"><span>🧍 Body Shell Opacity</span><strong id="skin-val">26%</strong></div>
+            <input id="skin-slider" type="range" min="0" max="75" step="5" value="26" />
+          </div>
+
+          <div class="divider"></div>
+
+          <h3>Organ Directory (14)</h3>
+          <input id="organ-search" class="search-input" type="search" placeholder="Search heart, otak, kidney, liver..." />
+          <div id="organ-list" class="organ-list"></div>
+        </aside>
+
+        <!-- CENTER STAGE: 360° THREE.JS BRIGHT REAL-COLOR ANATOMY VIEWPORT -->
+        <div class="card stage-card">
+          <div class="stage-toolbar">
+            <div class="zoom-group" id="camera-view-btns">
+              <button class="zoom-btn active" data-view="front">Front</button>
+              <button class="zoom-btn" data-view="back">Back (Spine &amp; Kidneys)</button>
+              <button class="zoom-btn" data-view="left">Left</button>
+              <button class="zoom-btn" data-view="right">Right</button>
+              <button class="zoom-btn" data-view="thorax">Thorax</button>
+              <button class="zoom-btn" data-view="abdomen">Abdomen</button>
+            </div>
+            <div class="stage-right-ctrls">
+              <label class="anim-toggle">
+                <input id="toggle-autorotate" type="checkbox" checked />
+                <span>360° Spin</span>
+              </label>
+              <label class="anim-toggle">
+                <input id="toggle-live-motion" type="checkbox" checked />
+                <span>Heartbeat &amp; Breath</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="viewport-3d" id="viewport-3d">
+            <div id="three-canvas-host" class="three-host"></div>
+            <div id="hover-tooltip" class="hover-tooltip" style="display:none"></div>
+            <div class="viewport-hint">🖱️ Drag to Rotate 360° · Scroll to Zoom · Click any 3D Organ to Inspect</div>
+          </div>
+        </div>
+
+        <!-- RIGHT RAIL: MEDICAL STUDY DOSSIER -->
+        <aside class="card study-rail">
+          <div class="study-head">
+            <div>
+              <span class="sys-pill" id="doc-system">CARDIOVASCULAR</span>
+              <h2 id="doc-title">Heart</h2>
+              <div class="latin-sub" id="doc-latin">Jantung · <em>Cor</em></div>
+            </div>
+            <button id="btn-mark-mastered" class="btn-teal-sm">✓ Mark Mastered</button>
+          </div>
+
+          <p id="doc-summary" class="doc-summary"></p>
+
+          <div class="meta-grid">
+            <div class="meta-box">
+              <span>Size / Capacity</span>
+              <strong id="doc-weight"></strong>
+            </div>
+            <div class="meta-box">
+              <span>Blood Supply</span>
+              <strong id="doc-blood"></strong>
+            </div>
+          </div>
+
+          <h4>Key Physiological Functions</h4>
+          <ul id="doc-functions" class="doc-list"></ul>
+
+          <div class="clinical-box">
+            <h4>🩺 Clinical Correlations</h4>
+            <p id="doc-clinical"></p>
+          </div>
+
+          <div class="ref-mini small muted">
+            <strong>Sources:</strong> OpenStax <em>Anatomy &amp; Physiology 2e</em>, Gray's Anatomy, Guyton &amp; Hall <em>Medical Physiology</em>.
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LIVE HOSPITAL ECG & LUNGS PHYSIOLOGY LAB ==================== -->
+    <section id="tab-physio" class="tab-panel">
+      <div class="physio-head">
+        <div>
+          <h2>Live Cardiovascular ECG (Hospital Paper Grid) &amp; Pulmonary Spirometry Lab</h2>
+          <p class="muted">Adjust heart rate, stroke volume, respiratory rate, and airway resistance to watch Cardiac Output, Minute Ventilation, SpO₂, and real-time ECG / Lung curves update live.</p>
+        </div>
+        <select id="physio-preset" class="med-select" aria-label="Clinical physiology state">
+          <option value="rest" selected>Normal Resting Adult (72 BPM · 14/min)</option>
+          <option value="exercise">Aerobic Sprint Exercise (148 BPM · 32/min)</option>
+          <option value="asthma">Acute Asthma Bronchospasm (112 BPM · High Resistance)</option>
+          <option value="brady">Athlete Sleep / Bradycardia (48 BPM · 10/min)</option>
+          <option value="fever">Fever / Sinus Tachycardia (132 BPM · 24/min)</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="physio-sliders">
+          <label class="sl-box">
+            <div class="sl-row"><span>Heart Rate (HR)</span><strong id="ph-hr-val">72 BPM</strong></div>
+            <input id="ph-hr" type="range" min="40" max="180" step="2" value="72" />
+          </label>
+          <label class="sl-box">
+            <div class="sl-row"><span>Stroke Volume (SV)</span><strong id="ph-sv-val">70 mL</strong></div>
+            <input id="ph-sv" type="range" min="40" max="130" step="5" value="70" />
+          </label>
+          <label class="sl-box">
+            <div class="sl-row"><span>Respiratory Rate (RR)</span><strong id="ph-rr-val">14 /min</strong></div>
+            <input id="ph-rr" type="range" min="8" max="40" step="1" value="14" />
+          </label>
+          <label class="sl-box">
+            <div class="sl-row"><span>Tidal Volume (TV)</span><strong id="ph-tv-val">500 mL</strong></div>
+            <input id="ph-tv" type="range" min="300" max="1050" step="25" value="500" />
+          </label>
+          <label class="sl-box">
+            <div class="sl-row"><span>Airway Resistance</span><strong id="ph-res-val">1.0× Normal</strong></div>
+            <input id="ph-res" type="range" min="1.0" max="3.0" step="0.1" value="1.0" />
+          </label>
+        </div>
+      </div>
+
+      <div class="vital-kpi-grid">
+        <div class="card vkpi">
+          <span>Cardiac Output (HR × SV)</span>
+          <strong id="vk-co" class="teal-txt">5.04 L/min</strong>
+          <small id="vk-rhythm" class="muted">Normal Sinus Rhythm</small>
+        </div>
+        <div class="card vkpi">
+          <span>Minute Ventilation (VE)</span>
+          <strong id="vk-ve" class="blue-txt">7.00 L/min</strong>
+          <small id="vk-alv" class="muted">Alveolar: 4.90 L/min</small>
+        </div>
+        <div class="card vkpi">
+          <span>Estimated SpO₂</span>
+          <strong id="vk-spo2" class="emerald-txt">99.4%</strong>
+          <small id="vk-resp" class="muted">Normal Eupnea</small>
+        </div>
+        <div class="card vkpi">
+          <span>RR Interval (ECG)</span>
+          <strong id="vk-rr-ms" class="rose-txt">833 ms</strong>
+          <small class="muted">Lead II P-QRS-T live</small>
+        </div>
+      </div>
+
+      <div class="two-col-charts">
+        <div class="card">
+          <div class="mon-head">
+            <h3>Lead II Electrocardiogram (ECG) — Clinical Paper Grid</h3>
+            <span class="mon-tag rose" id="ecg-bpm-tag">72 BPM</span>
+          </div>
+          <canvas id="ecg-canvas" width="580" height="240" class="ecg-canvas"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="mon-head">
+            <h3>Pulmonary Spirogram (Lung Volume Over Time)</h3>
+            <span class="mon-tag blue" id="spiro-rr-tag">14 Breaths/min</span>
+          </div>
+          <canvas id="spiro-canvas" width="580" height="240" class="spiro-canvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PRACTICAL & CLINICAL MCQ EXAM ==================== -->
+    <section id="tab-quiz" class="tab-panel">
+      <div class="physio-head">
+        <div>
+          <h2>Interactive Human Anatomy Exam (Clinical MCQ &amp; Organ Spotter)</h2>
+          <p class="muted">Test medical terminology, organ physiology, and clinical correlations with instant explanations and 3D Atlas focus jump.</p>
+        </div>
+        <div class="quiz-scorebar">
+          <span class="score-chip">Score: <strong id="qz-score">0 / 0</strong></span>
+          <span class="score-chip">Streak: <strong id="qz-streak">0 🔥</strong></span>
+          <button id="btn-reset-quiz" class="btn-outline">Restart Exam</button>
+        </div>
+      </div>
+
+      <div class="quiz-grid">
+        <div class="card quiz-card">
+          <div class="q-progress muted small" id="qz-progress">Question 1 of 8</div>
+          <h3 id="qz-prompt" class="qz-prompt"></h3>
+          <div id="qz-options" class="qz-options"></div>
+          <div id="qz-feedback" class="qz-feedback" style="display:none"></div>
+          <div class="qz-footer">
+            <button id="btn-next-q" class="btn-primary" style="display:none">Next Question →</button>
+            <button id="btn-inspect-3d" class="btn-outline" style="display:none">🧬 Inspect Organ in 3D Atlas →</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Quick Organ Reference Cards</h3>
+          <p class="muted small" style="margin-bottom:10px">Click any system badge to jump straight to that organ in the 360° 3D Atlas.</p>
+          <div id="quiz-flashcards" class="flashcard-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="med-footer">
+    <span>AnatoLab 3D · Bright 360° Interactive Human Anatomy Atlas, ECG Physiology &amp; Practical Exam (OpenStax A&amp;P 2e · Gray's Anatomy · Guyton &amp; Hall).</span>
+    <span>Run tests: python -m unittest discover -s tests -v</span>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
